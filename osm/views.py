@@ -164,8 +164,6 @@ class SchoolInformations(LoggedAdminView):
                 self.request.user.school.cachets_numeriques['honor_table'] = honor_table
 
             self.request.user.school.save(update_fields=['cachets_numeriques'])
-            print(self.request.user.school.cachets_numeriques)
-
             logo = school_form.cleaned_data['logo']
             cachet = school_form.cleaned_data['cachet']
             visa = school_form.cleaned_data['visa']

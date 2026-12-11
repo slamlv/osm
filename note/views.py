@@ -1214,8 +1214,10 @@ class TableaudHonneur(FPDF):
                 self._cachet_bytes = stamp_bytes(self.school.cachet)
                 self._visa_bytes = stamp_bytes(self.school.visa)
             except Exception:
-                self._cachet_bytes = None
-                self._visa_bytes = None
+                pass
+        else:
+            self._cachet_bytes = None
+            self._visa_bytes = None
         self.decoration = "static/image/decoration.png"
         self.draw_tables()
 
@@ -1265,9 +1267,8 @@ class TableaudHonneur(FPDF):
                           markdown=True)
                 self.ln()
                 self.cell(w=188, h=10, align='R', text=f"**Le {self.school.chef}**", markdown=True)
-                if self.school.cachets_numeriques.get('honor_table', True):
-                    paste_stamp(self, self._cachet_bytes, x=120, y=y_stamp, w=40)
-                    paste_stamp(self, self._visa_bytes, x=155, y=y_stamp + 15, w=50)
+                paste_stamp(self, self._cachet_bytes, x=120, y=y_stamp, w=40)
+                paste_stamp(self, self._visa_bytes, x=155, y=y_stamp + 15, w=50)
                 y += 148.5
                 y_img += 148.5
                 y_deco += 148.5
