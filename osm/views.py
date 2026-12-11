@@ -59,7 +59,7 @@ def index(request):
                'nb_staff': Personnel.objects.count(),
                'nb_students': Student.objects.count(),
     }
-    return render(request, "index1.html", context)
+    return render(request, "index.html", context)
 
 
 def ajax_messages(request):
