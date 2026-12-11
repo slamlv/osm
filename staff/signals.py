@@ -61,7 +61,7 @@ def sync_staff_to_user(sender, instance, created, **kwargs):
 # Signal qui permet d'enregistrer un membre du personnel dans son établissement à la création de son compte
 @receiver(post_save, sender=User, dispatch_uid="create_staff_member_id")
 def create_staff_member(sender, instance, created, *args, **kwargs):
-    if created and not instance.is_superuser:
+    if created and not instance.is_superuser and not instance.skip_staff_signal:
         with schema_context(instance.school.schema_name):
             first_name = instance.first_name.title()
             last_name = instance.last_name.upper()

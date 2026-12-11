@@ -158,6 +158,7 @@ class School(TenantMixin):
     first_break_duration = models.IntegerField(choices=((10, 10), (15, 15), (20, 20), (25, 25), (30, 30)), default=15)
     second_break_duration = models.IntegerField(choices=((10, 10), (15, 15), (20, 20), (25, 25), (30, 30)), default=30)
     mergedprogrammations = models.BooleanField(default=False, verbose_name="Programmations Combinées")
+    cachets_numeriques = models.JSONField(default=dict, blank=True, verbose_name="Cachets numériques")
     last_schoolyear_closed = models.ForeignKey(SchoolYear, on_delete=models.SET_NULL, null=True, blank=True, related_name="school_closed")
     # Année scolaire où l'établissement se trouve RÉELLEMENT. La table globale des années dit ce qui EXISTE ; ce champ
     # dit où EN EST cet établissement. C'est la clôture qui le fait avancer -> aucun décalage silencieux quand l'année
@@ -371,6 +372,7 @@ class User(AbstractUser):
     contact = models.CharField(verbose_name="Contact", max_length=9)
     poste = models.CharField(choices=Poste.choices, default=Poste.AU)
     droits = models.CharField(blank=True, null=True)
+    skip_staff_signal = models.BooleanField(default=False)
     theme = models.CharField(default="blue")
     # --- super administrateur (bras droit opérationnel du chef) ---
     is_super_admin = models.BooleanField(default=False,

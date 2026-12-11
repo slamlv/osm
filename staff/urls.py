@@ -2,12 +2,13 @@ from django.urls import path
 from .views import StaffMemberAdd, Staff, StaffMemberEdit, StaffMemberDelete, StaffDetails, UserDetails, UserEdit,\
     AddUser, Details, Users, UserDelete, admin, active, StaffMemberTimetable, UserTimetable, ActivityAdd,\
     ActivitiesList, ActivityEdit, ActivityDelete, ProgressionSelectForm, ProgressionEdit, Progression,\
-    DeleteArchivedStaff, StaffArchive, StaffToggleEnPoste, delegated_roles, service_documents
+    DeleteArchivedStaff, StaffArchive, StaffToggleEnPoste, delegated_roles, service_documents, create_user
 
 urlpatterns = [
     path("staff-add", StaffMemberAdd.as_view(), name="add_staff_member"),
     path("add_user", AddUser.as_view(), name="add_user"),
     path("admin-<int:pk>", admin, name="admin"),
+    path("create_user-<int:pk>", create_user, name="create_user"),
     path("active-<int:pk>", active, name="active"),
     path("staff", Staff.as_view(), name="staff"),
     path("users", Users.as_view(), name="users"),

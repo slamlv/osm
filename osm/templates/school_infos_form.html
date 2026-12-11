@@ -78,7 +78,7 @@
             </div>
 
             <p class="form-section-title">Options pédagogiques</p>
-            <div class="d-flex flex-column gap-2">
+            <div class="d-flex flex-column gap-2 mb-2">
               <div class="option-block">
                 {{ form.with_competences }}
                 <label class="text-info small mb-0" style="line-height:1.5;">Inclure les compétences évaluées lors du remplissage des notes</label>
@@ -86,6 +86,17 @@
               <div class="option-block">
                 {{ form.mergedprogrammations }}
                 <label class="text-info small mb-0" style="line-height:1.5;">Possibilité de programmer un enseignant pour plusieurs classes à la même heure</label>
+              </div>
+            </div>
+            <p class="form-section-title">Cachets numériques</p>
+            <div class="d-flex flex-row gap-2">
+              <div class="option-block col-6">
+                <input type="checkbox" class="form-check-input" name="honor_table" id="honor_table_id" {% if honor %} checked {% endif %}>
+                <label for="honor_table_id" class="text-info small mb-0">Tableaux d'Honneur</label>
+              </div>
+              <div class="option-block col-6">
+                <input type="checkbox" class="form-check-input" name="report_card" id="report_card_id">
+                <label for="report_card_id" class="text-info small mb-0">Bulletins</label>
               </div>
             </div>
           </div>

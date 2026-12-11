@@ -549,6 +549,25 @@ def admin(request, pk: int):
 
 
 @logged_admin_view
+def create_user(request, pk: int):
+    staff_member = Personnel.objects.get(pk=pk)
+    username = staff_member.nom.lower()
+    while User.objects.filter(username=username).exists():
+        username += '1'
+    if not staff_member.email:
+        email = f"{username}@osm.com"
+    new_user = User(first_name=staff_member.prenom, last_name=staff_member.nom, username=username, email=email,
+                    civilite=staff_member.civilite, poste=staff_member.poste, contact=staff_member.contact,
+                    school=request.user.school, is_active=True, skip_staff_signal=True)
+    new_user.set_password("123456")
+    new_user.save()
+    staff_member.user = new_user
+    staff_member.save()
+    message(request, msg=f"Compte créé avec succès, nom d'utilisateur : {username}, mot de passe : 123456")
+    return redirect("staff-details", id=pk)
+
+
+@logged_admin_view
 def active(request, pk: int):
     user = User.objects.prefetch_related('staff_member__enseignant__matiere__sujet').get(pk=pk)
     member = user.staff_member

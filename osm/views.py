@@ -59,7 +59,7 @@ def index(request):
                'nb_staff': Personnel.objects.count(),
                'nb_students': Student.objects.count(),
     }
-    return render(request, "index.html", context)
+    return render(request, "index1.html", context)
 
 
 def ajax_messages(request):
@@ -146,7 +146,7 @@ class SchoolInformations(LoggedAdminView):
 
     def get(self, *args, **kwargs):
         context = {'form': SchoolForm(instance=self.request.user.school, context={'request': self.request}),
-                   'title': self.title}
+                   'title': self.title, 'honor': self.request.user.school.cachets_numeriques.get('honor_table', False)}
         return  render(self.request, self.template_name, context)
 
     def post(self, *args, **kwargs):
@@ -158,6 +158,14 @@ class SchoolInformations(LoggedAdminView):
                                  context={'request': self.request})
         if school_form.is_valid():
             school_form.save()
+            # Cachets numériques
+            honor_table = True if ('honor_table' in self.request.POST and self.request.POST['honor_table'] == "on") else False
+            if 'honor_table' not in self.request.user.school.cachets_numeriques or honor_table != self.request.user.school.cachets_numeriques.get('honor_table', False):
+                self.request.user.school.cachets_numeriques['honor_table'] = honor_table
+
+            self.request.user.school.save(update_fields=['cachets_numeriques'])
+            print(self.request.user.school.cachets_numeriques)
+
             logo = school_form.cleaned_data['logo']
             cachet = school_form.cleaned_data['cachet']
             visa = school_form.cleaned_data['visa']
