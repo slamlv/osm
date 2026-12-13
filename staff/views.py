@@ -1,3 +1,11 @@
+from io import BytesIO
+import os, json, openpyxl
+from plistlib import InvalidFileException
+from zipfile import BadZipFile
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import transaction
 from django.db.models import Q
 from django.forms import model_to_dict
@@ -5,9 +13,13 @@ from django.http import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
-
+from openpyxl.worksheet.datavalidation import DataValidation
+from pandas import DataFrame, read_excel, ExcelWriter, isnull, Timestamp, to_datetime
+from openpyxl.utils import get_column_letter, quote_sheetname
+from openpyxl.styles import Alignment, Font
+from openpyxl import load_workbook
 from authentification.models import User
-from classroom.models import Enseignements
+from classroom.models import Enseignements, ClassRoom
 from .forms import MemberForm, ActivityForm, ProgressionForm
 from note.forms import SelectForm
 from .models import Personnel, Activities
@@ -15,8 +27,204 @@ from osm.utils import message, one_escape, LoggedUserView, LoggedAdminView, logg
     DetailView, ADetailView, BaseStaffMemberTimetable, AdminRequired, WithUsersSchoolSchema, LoginRequired, \
     NonAdminListView, logged_super_admin_view, pdf_response, school_year, add_fonts, base_header, filigrane, \
     logged_user_view, safe_redirect_back
-from datetime import date as _date
+from datetime import date as _date, datetime
 from fpdf import FPDF
+
+
+def create_new_user(staff_member: Personnel, school):
+    username = staff_member.nom.lower()
+    while User.objects.filter(username=username).exists():
+        username += '1'
+    email = f"{username}@osm.com" if not staff_member.email else staff_member.email
+    new_user = User(first_name=staff_member.prenom, last_name=staff_member.nom, username=username, email=email,
+                    civilite=staff_member.civilite, poste=staff_member.poste, contact=staff_member.contact,
+                    school=school, is_active=True, skip_staff_signal=True)
+    new_user.set_password("123456")
+    new_user.save()
+    staff_member.user = new_user
+    staff_member.save()
+    return username
+
+
+# Importation d'une liste du personnel à partir d'un fichier excel
+class StaffMembersImport(LoggedAdminView):
+    title = "Importation d'une liste du Personnel"
+    template_name = "staff_members_import.html"
+    required_fiels = ['civilité', 'noms', 'contact']
+
+    def get(self, *args, **kwargs):
+        return render(self.request, self.template_name, context={'title': self.title})
+
+    def post(self, *args, **kwargs):
+        rapport = list
+        file = self.request.FILES.get('file')
+        if file:
+            rapport = self.import_staff_members(file, self.request.user.school)
+        return render(self.request, self.template_name, context={'title': self.title, 'rapport': rapport})
+
+    # Détecter la ligne des en-têtes dans la 10 premières lignes maximum
+    def detect_header_row(self, df: DataFrame):
+        for i in range(min(10, len(df))):
+            row = df.iloc[i].fillna('').astype(str).str.lower()
+            if all(field in row.tolist() for field in self.required_fiels):
+                return i
+        return None
+
+    def import_staff_members(self, file, school):
+        rapport = []
+        required_fields = ['civilité', 'noms', 'contact']
+        try:
+            df = read_excel(file, header=None, engine="openpyxl")
+        except (ValueError, BadZipFile, InvalidFileException, OSError):
+            rapport.append((False, "Fichier illisible, vérifier qu'il soit bien au format xlsx"))
+            return rapport
+        header_row = self.detect_header_row(df)
+        if header_row is None:
+            rapport.append([False, f"Entêtes introuvables : {self.required_fiels}"])
+        else:
+            from osm.utils import one_escape, is_alphanumeric
+            from pandas import isnull, to_datetime, NaT, notna
+            df.columns = df.iloc[header_row].fillna('').astype(str).str.lower()
+            df = df[(header_row + 1):].reset_index(drop=True)
+            saved_lines = 0
+            created_accounts = 0
+            for index, line in df.iterrows():
+                line_number = header_row + 2 + index
+                if line.isnull()[required_fields].any():
+                    empty_fields = line[required_fields].isnull()
+                    empty_fields_list = empty_fields[empty_fields].index.tolist()
+                    if len(empty_fields_list) == 1:
+                        error = f"Valeur manquante d'un champ obligatoire : {empty_fields_list[0]}"
+                    else:
+                        error = f"Valeur manquante de {len(empty_fields_list)} champs obligatoires : " \
+                                f"{empty_fields_list}"
+                    rapport.append([False, f"Ligne {line_number} : {error}"])
+                else:
+                    civilite = line['civilité']
+                    nom = one_escape(str(line['noms'])).upper()
+                    if not is_alphanumeric(nom):
+                        rapport.append([False, f"Ligne {line_number} : Le nom doit être une chaîne alphanumérique"])
+                        continue
+                    prenom = one_escape(str(line['prénoms'])).title() if not isnull(line.get('prénoms')) else ''
+                    if not is_alphanumeric(prenom):
+                        rapport.append([False, f"Ligne {line_number} : Le prénom doit être une chaîne "
+                                               f"alphanumérique"])
+                        continue
+                    members = Personnel.objects_all
+                    if members.filter(nom=nom, prenom=prenom).exists():
+                        rapport.append([False, f"Ligne {line_number} : Un membre du personnel du même nom et prénom"
+                                               f" a déjà été enregistré"])
+                        continue
+                    contact = line['contact']
+                    if not contact.isnumeric() or len(contact) != 9:
+                        rapport.append([False, f"Ligne {line_number} : Le contact doit être une suite de 9 chiffres."])
+                        continue
+                    if members.filter(contact=contact).exists():
+                        rapport.append([False, f"Ligne {line_number} : Ce contact a déjà été enregistré pour cet établissement."])
+                        continue
+                    poste = line['poste'] if not isnull(line.get('poste')) else 'Enseignant'
+                    grade = line['grade'] if not isnull(line.get('grade')) else 'Autre'
+                    email = line['email'] if not isnull(line.get('email')) else ''
+                    if email:
+                        try:
+                            validate_email(email)
+                        except ValidationError:
+                            rapport.append([False, f"Ligne {line_number} : Adresse email invalide."])
+                            continue
+                        if members.filter(email=email).exists():
+                            rapport.append([False, f"Ligne {line_number} : Cet email a déjà été enregistré pour cet établissement"])
+                            continue
+                    staff_member = Personnel.objects.create(nom=nom, prenom=prenom, civilite=civilite, email=email,
+                                                            poste=poste, grade=grade, contact=contact)
+                    create_account = (True if line['compte'] == "Oui" else False) if not isnull(line.get('compte')) else True
+                    if create_account:
+                        create_new_user(staff_member, school)
+                        created_accounts += 1
+                    saved_lines += 1
+            if saved_lines:
+                rapport.insert(0, [True,f"{'Un membre du personnel ajouté' if saved_lines == 1 else f'{saved_lines} membres du personnel ajoutés'} avec succès"])
+                if created_accounts:
+                    rapport.insert(0, [True,f"{'Un compte utilisateur créé' if created_accounts == 1 else f'{created_accounts} comptes utilisateurs créés'} avec succès, mot de passe : 123456"])
+            elif not rapport:
+                rapport.append([False, "Il semble que ce fichier ne contienne aucune donnée d'élève"])
+        return rapport
+
+
+"""
+=============================================================================
+ VIEW — Téléchargement du MODÈLE d'import des membres du Personnel
+=============================================================================
+Principe :
+  - on renvoie le fichier en téléchargement (BytesIO -> HttpResponse).
+
+Structure du modèle (vérifiée) :
+  - feuille "Personnel"
+"""
+
+# Emplacement du modèle dans les statiques.
+TEMPLATE_FILENAME = "document/Modèle Liste du Personnel.xlsx"
+
+# Insérer le nom de l'établissement dans le titre (optionnel).
+SHOW_SCHOOL_NAME = True
+
+def _find_template_path():
+    """
+    Localise le modèle dans les répertoires statiques. On essaie d'abord
+    finders (collectstatic non requis en dev), puis STATIC_ROOT.
+    """
+    # 1) via les finders
+    try:
+        from django.contrib.staticfiles import finders
+        p = finders.find(TEMPLATE_FILENAME)
+        if p:
+            return p
+    except Exception:
+        pass
+    # 2) repli : STATIC_ROOT
+    if getattr(settings, "STATIC_ROOT", None):
+        p = os.path.join(settings.STATIC_ROOT, TEMPLATE_FILENAME)
+        if os.path.exists(p):
+            return p
+    return None
+
+
+class ImportTemplateDownload(LoggedAdminView):
+    """
+    Génère et renvoie le modèle d'import avec :
+      - (option) nom de l'établissement dans le titre.
+    """
+
+    def get(self, *args, **kwargs):
+        path = _find_template_path()
+        if not path:
+            return HttpResponse("Modèle introuvable sur le serveur.", status=500)
+
+        wb = openpyxl.load_workbook(path)
+        ws = wb["Personnel"] if "Personnel" in wb.sheetnames else wb.active
+
+        from openpyxl.styles import Alignment as _Align
+        from datetime import date as _date
+
+        # --- (Option) Nom de l'établissement dans le titre fusionné ---
+        if SHOW_SCHOOL_NAME:
+            try:
+                school = getattr(self.request.user, "school", None)
+                nom_etab = getattr(school, "nom", None) if school else None
+                if nom_etab:
+                    ws["A1"] = f"Liste du Personnel — {nom_etab}"
+            except Exception:
+                pass   # purement cosmétique : on n'échoue jamais là-dessus
+
+        # --- Sérialisation + téléchargement ---
+        buffer = BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
+        resp = HttpResponse(
+            buffer.read(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        resp["Content-Disposition"] = 'attachment; filename="Modele Liste du Personnel.xlsx"'
+        return resp
 
 
 """
@@ -551,18 +759,7 @@ def admin(request, pk: int):
 @logged_admin_view
 def create_user(request, pk: int):
     staff_member = Personnel.objects.get(pk=pk)
-    username = staff_member.nom.lower()
-    while User.objects.filter(username=username).exists():
-        username += '1'
-    if not staff_member.email:
-        email = f"{username}@osm.com"
-    new_user = User(first_name=staff_member.prenom, last_name=staff_member.nom, username=username, email=email,
-                    civilite=staff_member.civilite, poste=staff_member.poste, contact=staff_member.contact,
-                    school=request.user.school, is_active=True, skip_staff_signal=True)
-    new_user.set_password("123456")
-    new_user.save()
-    staff_member.user = new_user
-    staff_member.save()
+    username = create_new_user(staff_member, request.user.school)
     message(request, msg=f"Compte créé avec succès, nom d'utilisateur : {username}, mot de passe : 123456")
     return redirect("staff-details", id=pk)
 

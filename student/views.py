@@ -1,5 +1,7 @@
 # Create your views here.
 import os, json, openpyxl
+from zipfile import BadZipFile
+
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
@@ -11,6 +13,7 @@ from fpdf import FPDF
 from fpdf.enums import VAlign, TableCellFillMode, TableHeadingsDisplay
 from fpdf.table import Table
 from openpyxl.utils.datetime import to_excel
+from openpyxl.utils.exceptions import InvalidFileException
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl import Workbook
 from openpyxl.styles import PatternFill, Border, Side
@@ -868,95 +871,96 @@ class StudentsImport(LoggedAdminView):
         required_fields = ['noms', 'date de naissance', 'lieu de naissance', 'sexe']
         try:
             df = read_excel(file, header=None, engine="openpyxl")
-            header_row = self.detect_header_row(df)
-            if header_row is None:
-                rapport.append([False, f"Entêtes introuvables : {self.required_fiels}"])
-            else:
-                from osm.utils import one_escape, is_alphanumeric
-                from pandas import isnull, to_datetime, NaT, notna
-                df.columns = df.iloc[header_row].fillna('').astype(str).str.lower()
-                df = df[(header_row + 1):].reset_index(drop=True)
-                saved_lines = 0
-                for index, line in df.iterrows():
-                    line_number = header_row + 2 + index
-                    if line.isnull()[required_fields].any():
-                        empty_fields = line[required_fields].isnull()
-                        empty_fields_list = empty_fields[empty_fields].index.tolist()
-                        if len(empty_fields_list) == 1:
-                            error = f"Valeur manquante d'un champ obligatoire : {empty_fields_list[0]}"
-                        else:
-                            error = f"Valeur manquante de {len(empty_fields_list)} champs obligatoires : " \
-                                    f"{empty_fields_list}"
-                        rapport.append([False, f"Ligne {line_number} : {error}"])
+        except (ValueError, BadZipFile, InvalidFileException, OSError):
+            rapport.append((False, "Fichier illisible, vérifier qu'il soit bien au format xlsx"))
+            return rapport
+        header_row = self.detect_header_row(df)
+        if header_row is None:
+            rapport.append([False, f"Entêtes introuvables : {self.required_fiels}"])
+        else:
+            from osm.utils import one_escape, is_alphanumeric
+            from pandas import isnull, to_datetime, NaT, notna
+            df.columns = df.iloc[header_row].fillna('').astype(str).str.lower()
+            df = df[(header_row + 1):].reset_index(drop=True)
+            saved_lines = 0
+            for index, line in df.iterrows():
+                line_number = header_row + 2 + index
+                if line.isnull()[required_fields].any():
+                    empty_fields = line[required_fields].isnull()
+                    empty_fields_list = empty_fields[empty_fields].index.tolist()
+                    if len(empty_fields_list) == 1:
+                        error = f"Valeur manquante d'un champ obligatoire : {empty_fields_list[0]}"
                     else:
-                        matricule = line['matricule'] if not isnull(line.get('matricule')) else ''
-                        matricule_str = str(matricule)
-                        if matricule:
-                            if len(matricule_str) != 9 or not matricule_str.isnumeric():
-                                rapport.append([False, f"Ligne {line_number} : Le matricule doit être une suite de 9 "
-                                                       f"chiffres"])
-                                continue
-                            if Student.objects_all.filter(unique_id=matricule).exists():
-                                rapport.append([False, f"Ligne {line_number} : Ce matricule a déjà été enregistré pour un "
-                                                       f"autre élève"])
-                                continue
-                        nom = one_escape(str(line['noms'])).upper()
-                        if not is_alphanumeric(nom):
-                            rapport.append([False, f"Ligne {line_number} : Le nom doit être une chaîne alphanumérique"])
+                        error = f"Valeur manquante de {len(empty_fields_list)} champs obligatoires : " \
+                                f"{empty_fields_list}"
+                    rapport.append([False, f"Ligne {line_number} : {error}"])
+                else:
+                    matricule = line['matricule'] if not isnull(line.get('matricule')) else ''
+                    matricule_str = str(matricule)
+                    if matricule:
+                        if len(matricule_str) != 9 or not matricule_str.isnumeric():
+                            rapport.append([False, f"Ligne {line_number} : Le matricule doit être une suite de 9 "
+                                                   f"chiffres"])
                             continue
-                        prenom = one_escape(str(line['prénoms'])).title() if not isnull(line.get('prénoms')) else ''
-                        if not is_alphanumeric(prenom):
-                            rapport.append([False, f"Ligne {line_number} : Le prénom doit être une chaîne "
-                                                   f"alphanumérique"])
+                        if Student.objects_all.filter(unique_id=matricule).exists():
+                            rapport.append([False, f"Ligne {line_number} : Ce matricule a déjà été enregistré pour un "
+                                                   f"autre élève"])
                             continue
-                        date_naissance = self.parse_birthdate(line['date de naissance'])
-                        if date_naissance is None:
-                            rapport.append([False, f"Ligne {line_number} : La date de naissance est invalide "
-                                                   f"(format attendu : jj/mm/aaaa)"])
-                            continue
-                        now = datetime.now().year
-                        min_year, max_year = now - 30, now - 8
-                        if not (min_year <= date_naissance.year <= max_year):
-                            rapport.append([False, f"Ligne {line_number} : L'année de naissance doit être comprise "
-                                                   f"entre {min_year} et {max_year} (inclus)"])
-                            continue
-                        if Student.objects_all.filter(nom=nom, prenom=prenom, date_naissance=date_naissance).exists():
-                            rapport.append([False, f"Ligne {line_number} : Un(e) élève du même nom et né le même jour "
-                                                   f"a déjà été enregistré"])
-                            continue
-                        lieu_naissance = str(line['lieu de naissance']).title()
-                        sexe = ''
-                        if str(line['sexe']).lower() in ["fille", "féminin", "femme", "f"]:
-                            sexe = "Fille"
-                        elif str(line['sexe']).lower() in ["garçon", "masculin", "homme", "h", "g", 'm']:
-                            sexe = "Garçon"
-                        if not sexe:
-                            rapport.append([False, f"Ligne {line_number} : La valeur du sexe est incorrecte"])
-                            continue
-                        classe_id = None
-                        if 'classe' in df.columns and notna(line['classe']):
-                            raw_classe = str(line['classe']).strip()
-                            if raw_classe and raw_classe != "(Aucune)":
-                                classroom = ClassRoom.objects.filter(code__iexact=raw_classe).first()
-                                if classroom is None:
-                                    rapport.append([False, f"Ligne {line_number} : classe « {raw_classe} » "
-                                                           f"inconnue — élève importé sans classe (à régulariser)."])
-                                else:
-                                    classe_id = classroom.id
-                        statut = "Nouveau"
-                        if 'statut' in df.columns and notna(line['statut']):
-                            if str(line['statut']).lower() in ["redoublant", "redoublante", "r"]:
-                                statut = "Redoublant"
-                        Student.objects.create(nom=nom, prenom=prenom, statut=statut, sexe=sexe, classe_id=classe_id,
-                                               date_naissance=date_naissance, lieu_naissance=lieu_naissance,
-                                               unique_id=matricule)
-                        saved_lines += 1
-                if saved_lines:
-                    rapport.insert(0, [True,f"{'Une ligne insérée' if saved_lines == 1 else f'{saved_lines} lignes insérées'} avec succès"])
-                elif not rapport:
-                    rapport.append([False, "Il semble que ce fichier ne contienne aucune donnée d'élève"])
-        except:
-            rapport.append((False, "Fichier illisible, vérifier qu'il soit bien au format xls, xlsx ou odt"))
+                    nom = one_escape(str(line['noms'])).upper()
+                    if not is_alphanumeric(nom):
+                        rapport.append([False, f"Ligne {line_number} : Le nom doit être une chaîne alphanumérique"])
+                        continue
+                    prenom = one_escape(str(line['prénoms'])).title() if not isnull(line.get('prénoms')) else ''
+                    if not is_alphanumeric(prenom):
+                        rapport.append([False, f"Ligne {line_number} : Le prénom doit être une chaîne "
+                                               f"alphanumérique"])
+                        continue
+                    date_naissance = self.parse_birthdate(line['date de naissance'])
+                    if date_naissance is None:
+                        rapport.append([False, f"Ligne {line_number} : La date de naissance est invalide "
+                                               f"(format attendu : jj/mm/aaaa)"])
+                        continue
+                    now = datetime.now().year
+                    min_year, max_year = now - 30, now - 8
+                    if not (min_year <= date_naissance.year <= max_year):
+                        rapport.append([False, f"Ligne {line_number} : L'année de naissance doit être comprise "
+                                               f"entre {min_year} et {max_year} (inclus)"])
+                        continue
+                    if Student.objects_all.filter(nom=nom, prenom=prenom, date_naissance=date_naissance).exists():
+                        rapport.append([False, f"Ligne {line_number} : Un(e) élève du même nom et né le même jour "
+                                               f"a déjà été enregistré"])
+                        continue
+                    lieu_naissance = str(line['lieu de naissance']).title()
+                    sexe = ''
+                    if str(line['sexe']).lower() in ["fille", "féminin", "femme", "f"]:
+                        sexe = "Fille"
+                    elif str(line['sexe']).lower() in ["garçon", "masculin", "homme", "h", "g", 'm']:
+                        sexe = "Garçon"
+                    if not sexe:
+                        rapport.append([False, f"Ligne {line_number} : La valeur du sexe est incorrecte"])
+                        continue
+                    classe_id = None
+                    if 'classe' in df.columns and notna(line['classe']):
+                        raw_classe = str(line['classe']).strip()
+                        if raw_classe and raw_classe != "(Aucune)":
+                            classroom = ClassRoom.objects.filter(code__iexact=raw_classe).first()
+                            if classroom is None:
+                                rapport.append([False, f"Ligne {line_number} : classe « {raw_classe} » "
+                                                       f"inconnue — élève importé sans classe (à régulariser)."])
+                            else:
+                                classe_id = classroom.id
+                    statut = "Nouveau"
+                    if 'statut' in df.columns and notna(line['statut']):
+                        if str(line['statut']).lower() in ["redoublant", "redoublante", "r"]:
+                            statut = "Redoublant"
+                    Student.objects.create(nom=nom, prenom=prenom, statut=statut, sexe=sexe, classe_id=classe_id,
+                                           date_naissance=date_naissance, lieu_naissance=lieu_naissance,
+                                           unique_id=matricule)
+                    saved_lines += 1
+            if saved_lines:
+                rapport.insert(0, [True,f"{'Une ligne insérée' if saved_lines == 1 else f'{saved_lines} lignes insérées'} avec succès"])
+            elif not rapport:
+                rapport.append([False, "Il semble que ce fichier ne contienne aucune donnée d'élève"])
         return rapport
 
 

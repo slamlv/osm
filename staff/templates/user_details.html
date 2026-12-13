@@ -44,7 +44,7 @@
         <div class="col-sm-6 col-xl-4"><div class="info-row"><span class="info-label">Nom(s)</span><span class="info-value">{{ object.nom }}</span></div></div>
         <div class="col-sm-6 col-xl-4"><div class="info-row"><span class="info-label">Prénom(s)</span><span class="info-value">{% if object.prenom %}{{ object.prenom }}{% else %}—{% endif %}</span></div></div>
         <div class="col-sm-6 col-xl-4"><div class="info-row"><span class="info-label">Grade</span><span class="info-value">{% if object.grade %}{{ object.grade }}{% else %}—{% endif %}</span></div></div>
-        <div class="col-sm-6 col-xl-4"><div class="info-row"><span class="info-label">Email</span><span class="info-value">{{ object.email }}</span></div></div>
+        <div class="col-sm-6 col-xl-4"><div class="info-row"><span class="info-label">Email</span><span class="info-value">{% if object.email %}{{ object.email }}{% else %}—{% endif %}</span></div></div>
         <div class="col-sm-6 col-xl-4"><div class="info-row"><span class="info-label">Contact</span><span class="info-value">{{ object.contact }}</span></div></div>
         <div class="col-sm-6 col-xl-4"><div class="info-row"><span class="info-label">Contact optionnel</span><span class="info-value">{% if object.contact1 %}{{ object.contact1 }}{% else %}—{% endif %}</span></div></div>
         <div class="col-sm-6 col-xl-4"><div class="info-row"><span class="info-label">Ancienneté</span><span class="info-value">{% if object.since %}{{ object.since }} an(s){% else %}—{% endif %}</span></div></div>

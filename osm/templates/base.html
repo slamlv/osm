@@ -312,6 +312,7 @@
                 {% if user.is_min_admin %}
                 <li><a class="dropdown-item" href="{% url 'staff' %}"><i class="bi bi-people me-2 text-success"></i>Liste du Personnel</a></li>
                 <li><a class="dropdown-item" href="{% url 'add_staff_member' %}"><i class="bi bi-person-plus me-2 text-success"></i>Ajouter un membre</a></li>
+                <li><a class="dropdown-item" href="{% url 'staff_members_import' %}"><i class="bi bi-upload me-2 text-success"></i>Importer une liste</a></li>
                 <li><a class="dropdown-item" href="{% url 'activities' %}"><i class="bi bi-megaphone me-2 text-info"></i>Activités</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="{% url 'users' %}"><i class="bi bi-person-badge me-2 text-warning"></i>Comptes utilisateurs</a></li>
