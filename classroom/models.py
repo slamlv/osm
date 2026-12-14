@@ -33,13 +33,13 @@ class ClassQuerySet(models.QuerySet):
             'Seconde'    : 9,
             'Première'   : 10,
             'Terminale'  : 11,
-            'From One'   : 12,
-            'From Two'   : 13,
-            'From Three' : 14,
-            'From Four'  : 15,
-            'From Five'  : 16,
-            'Lower Sixth': 17,
-            'Upper Sixth': 18,
+            'Form 1'   : 12,
+            'Form 2'   : 13,
+            'Form 3' : 14,
+            'Form 4'  : 15,
+            'Form 5'  : 16,
+            'Lower 6': 17,
+            'Upper 6': 18,
         }
 
         return self.order_by(
@@ -87,54 +87,94 @@ class Class(models.Model):
         return classe.disciplines.remove(discipline)
 
 
-def groups_order(serie):
-    if serie in ['A1', 'A2', 'A3', 'A4', 'A5', 'ABI']:
+def groups_order(serie, subsystem="ESG-FR"):
+    if subsystem == 'ESG-FR':
+        if serie in ['A1', 'A2', 'A3', 'A4', 'A5', 'ABI']:
+            order = {
+                'Langues et Littératures': 1,
+                'Sciences Humaines': 2,
+                'Sciences et Technologies': 3,
+                'Arts et Cultures Nationales': 4,
+                'Développement Personnel': 5,
+            }
+        elif serie in ['C', 'D', 'E', 'TI']:
+            order = {
+                'Sciences et Technologies': 1,
+                'Langues et Littératures': 2,
+                'Sciences Humaines': 3,
+                'Arts et Cultures Nationales': 4,
+                'Développement Personnel': 5,
+            }
+        elif serie == 'SH':
+            order = {
+                'Sciences Humaines': 1,
+                'Langues et Littératures': 2,
+                'Sciences et Technologies': 3,
+                'Arts et Cultures Nationales': 4,
+                'Développement Personnel': 5,
+            }
+        elif serie == 'AC':
+            order = {
+                'Arts du Cinéma': 1,
+                'Langues et Littératures': 2,
+                'Sciences Humaines': 3,
+                'Sciences et Technologies': 4,
+                'Arts et Cultures Nationales': 5,
+                'Développement Personnel': 6,
+            }
+        elif serie in []:
+            order = {
+                'Arts du Cinéma': 1,
+                'Langues et Littératures': 2,
+                'Sciences Humaines': 3,
+                'Sciences et Technologies': 4,
+                'Arts et Cultures Nationales': 5,
+                'Développement Personnel': 6,
+            }
+        else:
+            order = {
+                'Sciences et Technologies': 1,
+                'Langues et Littératures': 2,
+                'Sciences Humaines': 3,
+                'Arts et Cultures Nationales': 4,
+                'Développement Personnel': 5,
+            }
+    elif subsystem == 'EST-FR':
         order = {
-            'Langues et Littératures': 1,
-            'Sciences Humaines': 2,
-            'Sciences et Technologies': 3,
-            'Arts et Cultures Nationales': 4,
-            'Développement Personnel': 5,
+            'Enseignement Général': 1,
+            'Matières Professionnelles': 2,
+            'Développement Personnel': 3,
         }
-    elif serie in ['C', 'D', 'E', 'TI']:
-        order = {
-            'Sciences et Technologies': 1,
-            'Langues et Littératures': 2,
-            'Sciences Humaines': 3,
-            'Arts et Cultures Nationales': 4,
-            'Développement Personnel': 5,
-        }
-    elif serie == 'SH':
-        order = {
-            'Sciences Humaines': 1,
-            'Langues et Littératures': 2,
-            'Sciences et Technologies': 3,
-            'Arts et Cultures Nationales': 4,
-            'Développement Personnel': 5,
-        }
-    elif serie == 'AC':
-        order = {
-            'Arts du Cinéma': 1,
-            'Langues et Littératures': 2,
-            'Sciences Humaines': 3,
-            'Sciences et Technologies': 4,
-            'Arts et Cultures Nationales': 5,
-            'Développement Personnel': 6,
-        }
+    elif subsystem == 'ESG-EN':
+        if serie == "Arts":
+            order = {
+                'Languages and Literature': 1,
+                'Social Sciences': 2,
+                'Science and Technology': 3,
+                'Personal Development': 4,
+            }
+        elif serie == "Sciences":
+            order = {
+                'Science and Technology': 1,
+                'Social Sciences': 2,
+                'Languages and Literature': 3,
+                'Personal Development': 4,
+            }
+        else:
+            order = {
+                'Languages and Literature': 1,
+                'Science and Technology': 2,
+                'Social Sciences': 3,
+                'Personal Development': 4,
+            }
     else:
-        order = {
-            'Sciences et Technologies': 1,
-            'Langues et Littératures': 2,
-            'Sciences Humaines': 3,
-            'Arts et Cultures Nationales': 4,
-            'Développement Personnel': 5,
-        }
+        order = {}
     return order
 
 
 class MatieresQuerySet(models.QuerySet):
-    def order_by_domain_and_coef(self, serie=''):
-        order = groups_order(serie)
+    def order_by_domain_and_coef(self, serie='', subsystem='ESG-FR'):
+        order = groups_order(serie, subsystem)
         return self.order_by(
             Case(
                 *[When(sujet__groupe=key, then=Value(value)) for key, value in order.items()],
@@ -203,13 +243,13 @@ class ClassRoomQuerySet(models.QuerySet):
             'Seconde'    : 9,
             'Première'   : 10,
             'Terminale'  : 11,
-            'From One'   : 12,
-            'From Two'   : 13,
-            'From Three' : 14,
-            'From Four'  : 15,
-            'From Five'  : 16,
-            'Lower Sixth': 17,
-            'Upper Sixth': 18,
+            'Form 1'   : 12,
+            'Form 2'   : 13,
+            'Form 3' : 14,
+            'Form 4'  : 15,
+            'Form 5'  : 16,
+            'Lower 6': 17,
+            'Upper 6': 18,
         }
 
         return self.order_by(
@@ -475,7 +515,7 @@ class ClassRoom(models.Model):
         values = []
         data = []
         data_has_titulaire = False
-        enseignements = self.enseignement.order_by_domain_and_coef(self.classe.serie)
+        enseignements = self.enseignement.order_by_domain_and_coef(self.classe.serie, subsystem=self.classe.subsystem)
         for enseignement in enseignements:
             if enseignement.enseignant:
                 enseignant = enseignement.enseignant
@@ -561,7 +601,7 @@ class ClassRoom(models.Model):
         notes = (
             Note.objects.select_related('enseignement__matiere__sujet', 'enseignement__enseignant').
             filter(eleve__classe_id=self.pk, eval__in=evals)
-            .order_by_domain_and_coef(serie=self.classe.serie)
+            .order_by_domain_and_coef(serie=self.classe.serie, subsystem=self.classe.subsystem)
         )
         students = list(self.students.all().order_by('nom', 'prenom'))
         students_data = [
@@ -739,7 +779,7 @@ class ClassRoom(models.Model):
         notes = (
             Note.objects.select_related('enseignement__matiere__sujet', 'enseignement__enseignant').
             filter(eleve__classe_id=self.pk, eval__in=evals)
-            .order_by_domain_and_coef(serie=self.classe.serie)
+            .order_by_domain_and_coef(serie=self.classe.serie, subsystem=self.classe.subsystem)
         )
         students = list(self.students.all().order_by('nom', 'prenom'))
         lv2, lv3 = self.lv2 if not for_livret else None, self.lv3 if not for_livret else None
@@ -935,8 +975,8 @@ def freeze_enrollment_results(evals, students_data, year):
 
 
 class EnseignementsQuerySet(models.QuerySet):
-    def order_by_domain_and_coef(self, serie=''):
-        order = groups_order(serie)
+    def order_by_domain_and_coef(self, serie='', subsystem='ESG-FR'):
+        order = groups_order(serie, subsystem)
         return self.order_by(
             Case(
                 *[When(matiere__sujet__groupe=key, then=Value(value)) for key, value in order.items()],

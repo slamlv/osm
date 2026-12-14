@@ -204,8 +204,10 @@ class ClassroomForm(DynamicFormMixin, forms.Form):
     def include_lv(self, key='lv2'):
         if 'reload' in self.context or ('niveau' in self.request.POST and 'option' in self.request.POST):
             niveau, option = self.request.POST['niveau'], self.request.POST['option']
-            if (option, option) not in self.options():
+            if (type(self.options()[0][1]) in [None, str]) and (option, option) not in self.options():
                 option = self.options()[0][0]
+            elif (option, option) not in [elt for sub_options in self.options() for elt in sub_options[1]]:
+                    option = self.options()[0][1][0]
             classe = self.classes.filter(Q(serie=option) if option else Q(serie__isnull=True), niveau=niveau).first()
             if classe and classe.disciplines.filter(label=("LVII" if key=='lv2' else "LVIII")).exists():
                 return True
@@ -743,7 +745,7 @@ class MatTeachsForm:
             self.total_coef = classroom.total_coef
         else:
             self.classe = classroom.code
-        matieres = classroom.matieres.order_by_domain_and_coef(classroom.classe.serie)
+        matieres = classroom.matieres.order_by_domain_and_coef(classroom.classe.serie, subsystem=classroom.classe.subsystem)
         french = False
         info = False
         for matiere in matieres:

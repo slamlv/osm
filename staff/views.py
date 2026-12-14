@@ -32,9 +32,11 @@ from fpdf import FPDF
 
 
 def create_new_user(staff_member: Personnel, school):
-    username = staff_member.nom.lower()
-    while User.objects.filter(username=username).exists():
-        username += '1'
+    username = staff_member.nom.split()[0]
+    i = 1
+    while len(username) < 4 or User.objects.filter(username=username).exists():
+        username += str(i)
+        i += 1
     email = f"{username}@osm.com" if not staff_member.email else staff_member.email
     new_user = User(first_name=staff_member.prenom, last_name=staff_member.nom, username=username, email=email,
                     civilite=staff_member.civilite, poste=staff_member.poste, contact=staff_member.contact,

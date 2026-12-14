@@ -213,7 +213,8 @@ class Personnel(models.Model):
         result = list()
         already = set()
         if classroom:
-            enseignements = classroom.enseignement.select_related('matiere__sujet', 'classroom').order_by_domain_and_coef()
+            enseignements = classroom.enseignement.select_related(
+                'matiere__sujet', 'classroom').order_by_domain_and_coef(subsytem=classroom.classe.subsytem)
         else:
             enseignements = self.enseignant.select_related('matiere__sujet', 'classroom').order_by('classroom')
         nlp1 = nlf1 = nlp2 = nlf2 = nlp3 = nlf3 = nlp = nlf = nlpt1 = nlpt2 = nlpt3 = nlpt = nlpp1 = nlpp2 = nlpp3 = nlpp = nlft1 = nlft2 = nlft3 = nlft = nlfp1 = nlfp2 = nlfp3 = nlfp = 0

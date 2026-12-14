@@ -371,7 +371,7 @@ class MarksForm(DynamicFormMixin, forms.Form):
 
     @classmethod
     def cls_marks_check(cls, classroom: ClassRoom, evl):
-        matieres = classroom.matieres.all().order_by_domain_and_coef(classroom.classe.serie)
+        matieres = classroom.matieres.all().order_by_domain_and_coef(classroom.classe.serie, classroom.classe.subsystem)
         result = list()
         for matiere in matieres:
             ens = Enseignements.objects.get(classroom_id=classroom.pk, matiere_id=matiere.pk)

@@ -248,9 +248,9 @@ class School(TenantMixin):
 
         niveaux_premier_cycle_esg_fr = ["Sixième", "Cinquième", "Quatrième", "Troisième"]
         niveaux_premier_cycle_est_fr = ["1ère Année", "2ème Année", "3ème Année", "4ème Année"]
-        niveaux_premier_cycle_esg_en = ["From 1", "From 2", "From 3", "From 4", "From 5"]
+        niveaux_premier_cycle_esg_en = ["Form 1", "Form 2", "Form 3", "Form 4", "Form 5"]
         niveaux_second_cycle_esg_fr  = ["Seconde", "Première", "Terminale"]
-        niveaux_second_cycle_esg_en  = ["Lower Sixth", "Upper Sixth"]
+        niveaux_second_cycle_esg_en  = ["Lower 6", "Upper 6"]
         series_premier_cycle_esg_fr  = ["Bilingue", ]
         series_premier_cycle_esg_en  = ["Arts", "Sciences"]
         series_second_cycle_esg_en   = ["Arts", "Sciences"]
