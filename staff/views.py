@@ -32,7 +32,7 @@ from fpdf import FPDF
 
 
 def create_new_user(staff_member: Personnel, school):
-    username = staff_member.nom.split()[0]
+    username = staff_member.nom.split()[0].lower()
     i = 1
     while len(username) < 4 or User.objects.filter(username=username).exists():
         username += str(i)
