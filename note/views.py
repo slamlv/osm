@@ -1471,18 +1471,19 @@ class TMarksReport(FPDF):
     def marks_table(self):
         self.ln()
         n = len(self.data['matieres_data'])
+        if n > 21:
+            n = 21
         largeur = ((((((12, 11)[n == 10], 10)[n == 11], 9)[14 > n >= 12], 8)[n >= 14], 7)[n >= 16], 6)[n >= 18]
         w = 285 - 7 - (n * largeur * 2)
         col_widths = [7, w]
         header = list()
-        for matiere in self.data['matieres_data']:
+        for matiere in self.data['matieres_data'][:21]:
             header.append(self.truncate_matiere_label(
                 matiere['label'], max_lines=self.data['max_words'] if self.data['max_words'] < 3 else 2,
-                max_width=(largeur*2)-2)
+                max_width=(largeur*2)-3)
             )
             col_widths.append(largeur)
             col_widths.append(largeur)
-
         table = Table(self, line_height=4, col_widths=col_widths, text_align="CENTER", markdown=True,
                       repeat_headings=TableHeadingsDisplay.ON_TOP_OF_EVERY_PAGE, num_heading_rows=2, width=285)
         th = table.row()
@@ -1507,11 +1508,11 @@ class TMarksReport(FPDF):
             padding = 0
             if int(self.get_string_width(nom)) <= w - 3:
                 padding = (2, 0)
-            elif int(self.get_string_width(nom + ".")) >= (w - 6) * 2:
+            elif int(self.get_string_width(nom + ".")) >= (w - 3) * 2:
                 nom = self.truncate_name(nom, w)
             row.cell(nom, align='L', padding=padding)
             student_notes = student['matieres_data']
-            for matiere in self.data['matieres_data']:
+            for matiere in self.data['matieres_data'][:21]:
                 note1 = "/" if not student_notes.get(matiere['id']) \
                     else student_notes[matiere['id']].get('note1', '/')
                 note2 = "/" if not student_notes.get(matiere['id']) \
@@ -1523,6 +1524,8 @@ class TMarksReport(FPDF):
     def sequential_marks_table(self):
         self.ln()
         n = len(self.data['matieres_data'])
+        if n > 21:
+            n = 21
         largeur = 14
         if 14 <= n <= 16:
             largeur = 13
@@ -1535,13 +1538,12 @@ class TMarksReport(FPDF):
         w = 285 - 7 - (n * largeur)
         col_widths = [7, w]
         header = list()
-        for matiere in self.data['matieres_data']:
+        for matiere in self.data['matieres_data'][:21]:
             header.append(self.truncate_matiere_label(
                 matiere['label'], max_lines=self.data['max_words'] if self.data['max_words'] < 3 else 2,
-                max_width=largeur-2)
+                max_width=largeur-3)
             )
             col_widths.append(largeur)
-
         table = Table(self, line_height=4, col_widths=col_widths, text_align="CENTER", markdown=True,
                       repeat_headings=TableHeadingsDisplay.ON_TOP_OF_EVERY_PAGE)
         th = table.row()
@@ -1560,11 +1562,11 @@ class TMarksReport(FPDF):
             padding = 0
             if int(self.get_string_width(nom)) <= w - 3:
                 padding = (2, 0)
-            elif int(self.get_string_width(nom + ".")) >= (w * 2) - 4:
-                nom = truncate_str(self, str_value=nom, max_with=(w * 2) - 5)
+            elif int(self.get_string_width(nom + ".")) >= (w - 3) * 2:
+                nom = self.truncate_name(nom, w)
             row.cell(nom, align='L', padding=padding)
             student_notes = student['matieres_data']
-            for matiere in self.data['matieres_data']:
+            for matiere in self.data['matieres_data'][:21]:
                 note = "/" if not student_notes.get(matiere['id']) \
                     else student_notes[matiere['id']].get('note1', '/')
                 row.cell(f"{note}")
