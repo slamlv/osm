@@ -610,10 +610,10 @@ class ClassRoom(models.Model):
                                               pv=pv, annual=annual, mentions=mentions, year=year) for student in students
         ]
         if not pv and not for_global_stats:
-            classroom_matieres = self.matieres.order_by_domain_and_coef(serie=self.classe.serie)
+            classroom_matieres = self.matieres.order_by_domain_and_coef(serie=self.classe.serie, subsystem=self.classe.subsystem)
             if not for_stats:
                 if classroom_matieres.count() > 15:
-                    classroom_matieres = classroom_matieres[:15]
+                    classroom_matieres = classroom_matieres
             matieres = list(classroom_matieres)
             matieres_data = list()
             max_words = 1

@@ -1446,23 +1446,45 @@ class TMarksReport(FPDF):
             j += 1
         return matiere_label
 
+    def truncate_name(self, text, col_width, max_lines=2, ellipsis="…"):
+        avail = col_width - 2 * self.c_margin - 0.5  # 0,5 mm de marge de sécurité
+        lines, current = [], ""
+        for word in text.split():
+            test = f"{current} {word}".strip()
+            if self.get_string_width(test) <= avail:
+                current = test
+            else:
+                if current:
+                    lines.append(current)
+                current = word
+        if current:
+            lines.append(current)
+
+        if len(lines) <= max_lines:
+            return text
+
+        last = lines[max_lines - 1]
+        while last and self.get_string_width(last + ellipsis) > avail:
+            last = last[:-1]
+        return " ".join(lines[:max_lines - 1] + [last.rstrip() + ellipsis])
+
     def marks_table(self):
         self.ln()
         n = len(self.data['matieres_data'])
-        largeur = ((((12, 11)[n == 10], 10)[n == 11], 9)[14 > n >= 12], 8)[n >= 14]
+        largeur = ((((((12, 11)[n == 10], 10)[n == 11], 9)[14 > n >= 12], 8)[n >= 14], 7)[n >= 16], 6)[n >= 18]
         w = 285 - 7 - (n * largeur * 2)
         col_widths = [7, w]
         header = list()
         for matiere in self.data['matieres_data']:
             header.append(self.truncate_matiere_label(
-                matiere['label'], max_lines=self.data['max_words'] if self.data['max_words'] < 3 else 3,
-                max_width=(largeur*2)-3)
+                matiere['label'], max_lines=self.data['max_words'] if self.data['max_words'] < 3 else 2,
+                max_width=(largeur*2)-2)
             )
             col_widths.append(largeur)
             col_widths.append(largeur)
 
         table = Table(self, line_height=4, col_widths=col_widths, text_align="CENTER", markdown=True,
-                      repeat_headings=TableHeadingsDisplay.ON_TOP_OF_EVERY_PAGE, num_heading_rows=2)
+                      repeat_headings=TableHeadingsDisplay.ON_TOP_OF_EVERY_PAGE, num_heading_rows=2, width=285)
         th = table.row()
         self.set_fill_color(*GREY)
         th.cell("**N°**", rowspan=2)
@@ -1485,8 +1507,8 @@ class TMarksReport(FPDF):
             padding = 0
             if int(self.get_string_width(nom)) <= w - 3:
                 padding = (2, 0)
-            elif int(self.get_string_width(nom + ".")) >= (w * 2) - 4:
-                nom = truncate_str(self, str_value=nom, max_with=(w * 2) - 5)
+            elif int(self.get_string_width(nom + ".")) >= (w - 6) * 2:
+                nom = self.truncate_name(nom, w)
             row.cell(nom, align='L', padding=padding)
             student_notes = student['matieres_data']
             for matiere in self.data['matieres_data']:
@@ -1501,15 +1523,24 @@ class TMarksReport(FPDF):
     def sequential_marks_table(self):
         self.ln()
         n = len(self.data['matieres_data'])
-        w = 285 - 7 - (n * 14)
+        largeur = 14
+        if 14 <= n <= 16:
+            largeur = 13
+        if 16 < n <= 18:
+            largeur = 12
+        elif 18 < n <= 20:
+            largeur = 11
+        elif 20 < n <= 22:
+            largeur = 10
+        w = 285 - 7 - (n * largeur)
         col_widths = [7, w]
         header = list()
         for matiere in self.data['matieres_data']:
             header.append(self.truncate_matiere_label(
                 matiere['label'], max_lines=self.data['max_words'] if self.data['max_words'] < 3 else 2,
-                max_width=14-3)
+                max_width=largeur-2)
             )
-            col_widths.append(14)
+            col_widths.append(largeur)
 
         table = Table(self, line_height=4, col_widths=col_widths, text_align="CENTER", markdown=True,
                       repeat_headings=TableHeadingsDisplay.ON_TOP_OF_EVERY_PAGE)
