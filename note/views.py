@@ -1506,6 +1506,7 @@ class TMarksReport(FPDF):
             row.cell(f"{i + 1}")
             nom = student['nom']
             padding = 0
+            print(int(self.get_string_width(nom + ".")) >= (w - 3) * 2, int(self.get_string_width(nom + ".")), w)
             if int(self.get_string_width(nom)) <= w - 3:
                 padding = (2, 0)
             elif int(self.get_string_width(nom + ".")) >= (w - 3) * 2:
@@ -2012,7 +2013,7 @@ class ReportCard(FPDF):
         tr = table.row()
         tr.cell("Abs just. (h)", rowspan=2)
         tr.cell(f"**{discipline['absj']}**", align='C', rowspan=2)
-        tr.cell("Blàme de conduite", rowspan=2)
+        tr.cell("Blâme de conduite", rowspan=2)
         self.draw_tic_orx(tr, discipline['blame'], rowspan=2)
         tr.cell("COEF")
         tr.cell(f"{total_coef}", align='C')

@@ -223,9 +223,10 @@ def archives_year(request, year):
     for value, label in DocType.choices:
         sub = docs.filter(doc_type=value)
         if sub.exists():
+            #"deletable": value not in MANDATORY_TYPES
             groups.append({"type": value, "label": label, "count": sub.count(),
                            "size": sum(sub.values_list("size_bytes", flat=True)),
-                           "deletable": value not in MANDATORY_TYPES})
+                           "deletable": True})
     return render(request, "archives_year.html",
                   {"year": year, "groups": groups, 'title': f"Archives / {year}"})
 
@@ -238,9 +239,10 @@ def archives_type(request, year, doc_type):
     for d in docs:
         by_class.setdefault(d.classroom_label or "Établissement", []).append(d)
     label = DocType(doc_type).label
+    #"deletable": doc_type not in MANDATORY_TYPES
     return render(request, "archives_type.html", {
         "year": year, "doc_type": doc_type, "label": label, 'title': f"Archives / {year} / {label}",
-        "deletable": doc_type not in MANDATORY_TYPES, "by_class": list(by_class.items()),
+        "deletable": True, "by_class": list(by_class.items()),
     })
 
 
@@ -249,9 +251,9 @@ def archives_type(request, year, doc_type):
 def archive_delete(request, pk):
     """Suppression d'une archive OPTIONNELLE. Les bulletins sont protégés."""
     doc = get_object_or_404(ArchivedDocument, pk=pk)
-    if not doc.is_deletable:
+    """if not doc.is_deletable:
         message(request, "Les bulletins ne peuvent pas être supprimés.", msg_type="error")
-        return redirect("archives_type", year=doc.school_year, doc_type=doc.doc_type)
+        return redirect("archives_type", year=doc.school_year, doc_type=doc.doc_type)"""
     year, dtype, title = doc.school_year, doc.doc_type, str(doc)
     try:
         doc.file.delete(save=False)
@@ -286,9 +288,9 @@ def archive_download(request, pk):
 @logged_admin_view
 def archive_delete_group(request, year, doc_type):
     """Suppression de TOUT un type de documents d'une année (optionnels)."""
-    if doc_type in MANDATORY_TYPES:
+    """if doc_type in MANDATORY_TYPES:
         message(request, "Les bulletins ne peuvent pas être supprimés.", "error")
-        return redirect("archives_year", year=year)
+        return redirect("archives_year", year=year)"""
     docs = ArchivedDocument.objects.filter(school_year=year, doc_type=doc_type)
     n = docs.count()
     for d in docs:

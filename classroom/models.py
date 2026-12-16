@@ -790,7 +790,7 @@ class ClassRoom(models.Model):
         ]
         if for_livret:
             return students_data
-        matieres = list(self.matieres.all().order_by_domain_and_coef(serie=self.classe.serie))
+        matieres = list(self.matieres.all().order_by_domain_and_coef(serie=self.classe.serie, subsystem=self.classe.subsystem))
         matieres_data = list()
         groupes = []
 
