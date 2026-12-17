@@ -2084,8 +2084,8 @@ class ReportCard(FPDF):
 
         tr = table.row()
         tr.cell(f"{'Appréciation du travail de l''élève (points forts et points à améliorer)' if self.fr else 'Remarks on student''s performance'} : "
-                f"{f'**__{appreciation}__**' if self.nb_matieres < 20 else ''}", colspan=4, v_align=VAlign.T)
-        tr.cell(f"Visa du Parent/\nTuteur{'\n\n\n\n\n' if self.nb_matieres < 20 else '\n\n\n'}" if self.fr else "Parent's/\nGuardian's signature\n\n\n\n\n", align='C', colspan=2, v_align=VAlign.T)
+                f"{f'**__{appreciation}__**' if self.nb_matieres < 19 else ''}", colspan=4, v_align=VAlign.T)
+        tr.cell(f"Visa du Parent/\nTuteur{'\n\n\n\n\n' if self.nb_matieres < 19 else '\n\n\n'}" if self.fr else "Parent's/\nGuardian's signature\n\n\n\n\n", align='C', colspan=2, v_align=VAlign.T)
         tr.cell("Nom et visa du professeur principal" if self.fr else "Class master's signature", align='C', colspan=2, v_align=VAlign.T)
         tr.cell(f"Le {chef}", align='C', colspan=2, v_align=VAlign.T)
 
