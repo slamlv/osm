@@ -139,7 +139,8 @@ class Student(models.Model):
             'pk': self.pk,
             'nom': self.__str__(),
             'short_name': self.short_name,
-            'date_lieu_naissance': f"{self.date_naissance.strftime('%d/%m/%Y')} à {self.lieu_naissance}",
+            'date_lieu_naissance': f"{self.date_naissance.strftime('%d/%m/%Y')} "
+                                   f"{'à' if 'FR' in self.classe.classe.subsystem else 'at'} {self.lieu_naissance}",
             'sexe': self.genre,
             'pere': f"{self.pere.name}, contact: {self.pere.contact}" if self.pere else "",
             'mere': f"{self.mere.name}, contact: {self.mere.contact}" if self.mere else "",

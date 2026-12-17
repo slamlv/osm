@@ -451,7 +451,8 @@ class ClassRoom(models.Model):
             'label': self.code,
             'effectif': self.effectif,
             'titulaire': self.titulaire if self.titulaire else "",
-            'total_coef': self.total_coef
+            'total_coef': self.total_coef,
+            'subsystem': self.classe.subsystem,
         }
 
     @classmethod
