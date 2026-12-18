@@ -385,6 +385,8 @@ class Student(models.Model):
 
         matieres_data = defaultdict(dict)
         total_notes = 0
+        ###############
+        std_total_coef = 0
 
         trim = {(1, 2): 1, (3, 4): 2, (5, 6): 3}.get(evals, 4)
 
@@ -456,6 +458,10 @@ class Student(models.Model):
                     moy = 0
 
             data["moy"] = formated_float(moy) if moy else "/"
+            ############
+            if data['moy'] != "/" and self.classe.classe.niveau in ["Form 4", "Form 5", "Lower 6", "Upper 6"]:
+                std_total_coef += matiere.coeff
+
             if not for_livret:
                 data['cote'], data['appr'] = cote_and_appr(moy)
                 data["moy*coef"] = formated_float(moy * matiere.coeff) if moy else "/"
@@ -484,7 +490,8 @@ class Student(models.Model):
                     n += 1
             moyenne = t / n if n else 0
         else:
-            moyenne = total_notes / total_coef
+
+            moyenne = total_notes / (std_total_coef if std_total_coef else total_coef)
         if not for_livret:
             cote, appr = cote_and_appr(moyenne)
 
@@ -508,7 +515,7 @@ class Student(models.Model):
             'matieres_data': matieres_data,
             'moyenne': formated_float(moyenne),
             'total_notes': formated_float(total_notes) if total_notes else "/",
-
+            'total_coeff': std_total_coef if std_total_coef else "/",
         }
 
         if not for_livret:
