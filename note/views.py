@@ -1639,7 +1639,7 @@ class ReportCard(FPDF):
                 self.nom = data['students_data'][0]['student']['short_name'] if i ==0 else\
                     data['students_data'][i-1]['student']['short_name']
             self.draw_student_reportcard(self, data, i, school_data, self.trimestre, annee, classroom_data,
-                                         matieres_data, total_coef, min_max, moy_gen, taux, nb, nb_admis,
+                                         matieres_data, total_coef if data['students_data'][i]['total_coeff'] == "/" else data['students_data'][i]['total_coeff'], min_max, moy_gen, taux, nb, nb_admis,
                                          chef=school_data['chef'])
             if self.nb_pages > 1:
                 self.nom = data['students_data'][i]['student']['short_name']
@@ -2001,6 +2001,7 @@ class ReportCard(FPDF):
             self.set_fill_color(0)
         trn = table.row()
         self.set_fill_color(*GREY)
+
         trn.cell("**TOTAL**", colspan=5, align='R', padding=(0.5, 0))
         trn.cell(f"**{total_coef}**")
         trn.cell(f"**{total_notes}**")
